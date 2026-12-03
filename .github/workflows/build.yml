@@ -21,7 +21,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # No third-party SDK action: runner already has the Android SDK.
       - name: Android SDK (self-contained)
         shell: bash
         run: |
@@ -38,27 +37,53 @@ jobs:
           if [ -n "$NEED" ]; then
             SM="$(command -v sdkmanager || true)"
             if [ -z "$SM" ]; then SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"; fi
-            if [ -z "$SM" ]; then
-              mkdir -p "$SDK/cmdline-tools"
-              curl -fsSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-              unzip -q /tmp/clt.zip -d /tmp/clt
-              mkdir -p "$SDK/cmdline-tools/latest"
-              cp -r /tmp/clt/cmdline-tools/. "$SDK/cmdline-tools/latest/"
-              SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
-            fi
             yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
             "$SM" --sdk_root="$SDK" $NEED
           fi
-          echo "Platforms:"; ls "$SDK/platforms"
-          echo "Build-tools:"; ls "$SDK/build-tools"
 
-      - name: Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Official Gradle wrapper 8.9 (SHA-256 verified)
+        shell: bash
+        run: |
+          set -eo pipefail
+          GV=8.9
+          WJ=gradle/wrapper/gradle-wrapper.jar
+          EXPECT=$(curl -fsSL "https://services.gradle.org/distributions/gradle-$GV-wrapper.jar.sha256")
+          echo "Official wrapper SHA-256: $EXPECT"
+          if [ -f "$WJ" ] && [ -f gradlew ] && echo "$EXPECT  $WJ" | sha256sum -c -; then
+            echo "Using committed official wrapper."
+          else
+            curl -fsSL -o /tmp/g.zip "https://services.gradle.org/distributions/gradle-$GV-bin.zip"
+            ZS=$(curl -fsSL "https://services.gradle.org/distributions/gradle-$GV-bin.zip.sha256")
+            echo "$ZS  /tmp/g.zip" | sha256sum -c -
+            unzip -q /tmp/g.zip -d /tmp/gdist
+            mkdir -p /tmp/wrap && cd /tmp/wrap
+            "/tmp/gdist/gradle-$GV/bin/gradle" --no-daemon -q wrapper \
+              --gradle-version "$GV" --distribution-type bin --gradle-distribution-sha256-sum "$ZS"
+            cd "$GITHUB_WORKSPACE"
+            mkdir -p gradle/wrapper
+            cp /tmp/wrap/gradlew /tmp/wrap/gradlew.bat .
+            cp /tmp/wrap/gradle/wrapper/gradle-wrapper.jar gradle/wrapper/
+            cp /tmp/wrap/gradle/wrapper/gradle-wrapper.properties gradle/wrapper/
+            echo "$EXPECT  $WJ" | sha256sum -c -
+          fi
+          chmod +x gradlew
+          ./gradlew --version
 
       - name: Assemble release
-        run: gradle --no-daemon --stacktrace assembleRelease
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Commit official wrapper
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          if git diff --cached --quiet; then
+            echo "Wrapper already committed."
+          else
+            git commit -m "Add official Gradle 8.9 wrapper (SHA-256 verified)"
+            git push
+          fi
 
       - name: Auto-generate signing key
         run: |
@@ -67,7 +92,7 @@ jobs:
             -storepass livepodcast123 -keypass livepodcast123 \
             -dname "CN=Live Podcast, OU=Apps, O=Live Podcast, L=Offline, ST=Offline, C=IN"
 
-      - name: zipalign + apksigner
+      - name: zipalign + apksigner + permission gate
         shell: bash
         run: |
           set -eo pipefail
@@ -91,11 +116,9 @@ jobs:
                       -e "name='com.livepodcast.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" \
             > unexpected.txt || true
           if [ -s unexpected.txt ]; then
-            echo "FAIL: unexpected permissions in APK:"
-            cat unexpected.txt
-            exit 1
+            echo "FAIL: unexpected permissions in APK:"; cat unexpected.txt; exit 1
           fi
-          echo "Permission gate PASSED: CAMERA only (+ AndroidX signature-level self-permission)."
+          echo "Permission gate PASSED: CAMERA only."
           ls -lh LivePodcast.apk
 
       - name: Upload artifact
@@ -113,5 +136,5 @@ jobs:
           files: LivePodcast.apk
           fail_on_unmatched_files: true
           body: |
-            Signed release APK (v1+v2+v3). Install directly.
-            100% offline. Only permission: CAMERA. No internet, no storage, no recording.
+            Signed release APK (v2+v3). Built with the official Gradle 8.9 wrapper.
+            100% offline. Only permission: CAMERA.
