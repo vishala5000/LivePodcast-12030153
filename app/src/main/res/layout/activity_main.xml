@@ -4,121 +4,135 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_gradient">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingLeft="24dp"
-        android:paddingRight="24dp">
-
-        <ImageView
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:src="@mipmap/ic_launcher"
-            android:contentDescription="@string/app_name" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/app_name"
-            android:textColor="@color/text"
-            android:textSize="29sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/tagline"
-            android:textColor="@color/muted"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btnGo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="38dp"
-            android:minWidth="236dp"
-            android:minHeight="64dp"
-            android:paddingLeft="40dp"
-            android:paddingRight="40dp"
-            android:background="@drawable/btn_go"
-            android:stateListAnimator="@null"
-            android:text="@string/go_live"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFFFF"
-            android:textSize="21sp"
-            android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="vertical"
+        android:scrollbarSize="4dp"
+        android:scrollbarStyle="outsideOverlay"
+        android:fadeScrollbars="false"
+        android:scrollbarThumbVertical="@drawable/scroll_thumb"
+        android:scrollbarTrackVertical="@drawable/scroll_track">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:orientation="horizontal"
-            android:gravity="center">
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingLeft="24dp"
+            android:paddingRight="24dp"
+            android:paddingTop="22dp"
+            android:paddingBottom="22dp">
 
-            <Button
-                android:id="@+id/btnComments"
+            <ImageView
+                android:layout_width="@dimen/logo_size"
+                android:layout_height="@dimen/logo_size"
+                android:src="@mipmap/ic_launcher"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="132dp"
-                android:minHeight="46dp"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:background="@drawable/btn_soft"
-                android:stateListAnimator="@null"
-                android:text="@string/comments"
-                android:textAllCaps="false"
-                android:textColor="#FFE8E9F2"
-                android:textSize="13sp" />
+                android:layout_marginTop="@dimen/gap_logo"
+                android:text="@string/app_name"
+                android:textColor="@color/text"
+                android:textSize="@dimen/title_size"
+                android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnVideo"
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
-                android:minWidth="132dp"
-                android:minHeight="46dp"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:background="@drawable/btn_soft"
+                android:layout_marginTop="6dp"
+                android:text="@string/tagline"
+                android:textColor="@color/muted"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnGo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_go"
+                android:minWidth="@dimen/go_min_w"
+                android:minHeight="@dimen/go_min_h"
+                android:paddingLeft="40dp"
+                android:paddingRight="40dp"
+                android:background="@drawable/btn_go"
                 android:stateListAnimator="@null"
-                android:text="@string/add_video"
+                android:text="@string/go_live"
                 android:textAllCaps="false"
-                android:textColor="#FFE8E9F2"
-                android:textSize="13sp" />
+                android:textColor="#FFFFFFFF"
+                android:textSize="21sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_pills"
+                android:orientation="horizontal"
+                android:gravity="center">
+
+                <Button
+                    android:id="@+id/btnComments"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="@dimen/pill_min_w"
+                    android:minHeight="46dp"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:background="@drawable/btn_soft"
+                    android:stateListAnimator="@null"
+                    android:text="@string/comments"
+                    android:textAllCaps="false"
+                    android:textColor="#FFE8E9F2"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnVideo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="12dp"
+                    android:minWidth="@dimen/pill_min_w"
+                    android:minHeight="46dp"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:background="@drawable/btn_soft"
+                    android:stateListAnimator="@null"
+                    android:text="@string/add_video"
+                    android:textAllCaps="false"
+                    android:textColor="#FFE8E9F2"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_status"
+                android:gravity="center"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnClear"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:padding="6dp"
+                android:text="@string/clear_all"
+                android:textColor="@color/accent"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_privacy"
+                android:gravity="center"
+                android:text="@string/privacy_line"
+                android:textColor="@color/muted"
+                android:textSize="11.5sp" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:textColor="@color/muted"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/btnClear"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:padding="6dp"
-            android:text="@string/clear_all"
-            android:textColor="@color/accent"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:gravity="center"
-            android:text="@string/privacy_line"
-            android:textColor="@color/muted"
-            android:textSize="11.5sp" />
-    </LinearLayout>
+    </ScrollView>
 </FrameLayout>

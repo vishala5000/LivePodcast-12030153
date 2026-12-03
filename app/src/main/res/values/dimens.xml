@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="logo_size">84dp</dimen>
+    <dimen name="title_size">29sp</dimen>
+    <dimen name="gap_logo">16dp</dimen>
+    <dimen name="gap_go">38dp</dimen>
+    <dimen name="go_min_w">236dp</dimen>
+    <dimen name="go_min_h">64dp</dimen>
+    <dimen name="gap_pills">20dp</dimen>
+    <dimen name="pill_min_w">132dp</dimen>
+    <dimen name="gap_status">16dp</dimen>
+    <dimen name="gap_privacy">18dp</dimen>
+</resources>

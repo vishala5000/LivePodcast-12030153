@@ -26,6 +26,8 @@ public final class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<PickVisualMediaRequest> pickVideo;
     private TextView status;
     private TextView clear;
+    private EditText input;
+    private AlertDialog dialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +69,7 @@ public final class MainActivity extends AppCompatActivity {
         });
 
         refresh();
+        if (Session.DIALOG_OPEN) openCommentsDialog();
     }
 
     @Override
@@ -77,7 +80,12 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        Session.wipe();
+        if (dialog != null && dialog.isShowing()) {
+            Session.DRAFT = input.getText().toString();
+            Session.DIALOG_OPEN = isChangingConfigurations();
+            dialog.dismiss();
+        }
+        if (!isChangingConfigurations()) Session.wipe();
         super.onDestroy();
     }
 
@@ -103,11 +111,12 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void openCommentsDialog() {
-        EditText input = new EditText(this);
+        input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setGravity(Gravity.TOP | Gravity.START);
-        input.setMinLines(7);
+        input.setMinLines(getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? 4 : 7);
         input.setMaxLines(12);
         input.setHint(R.string.comments_hint);
         input.setTextSize(14f);
@@ -115,9 +124,13 @@ public final class MainActivity extends AppCompatActivity {
         int p = dp(14);
         input.setPadding(p, p, p, p);
 
-        StringBuilder sb = new StringBuilder();
-        for (String s : Session.COMMENTS) sb.append(s).append('\n');
-        input.setText(sb.toString());
+        String prefill = Session.DRAFT;
+        if (prefill == null) {
+            StringBuilder sb = new StringBuilder();
+            for (String s : Session.COMMENTS) sb.append(s).append('\n');
+            prefill = sb.toString();
+        }
+        input.setText(prefill);
         input.setSelection(input.getText().length());
 
         LinearLayout box = new LinearLayout(this);
@@ -127,7 +140,7 @@ public final class MainActivity extends AppCompatActivity {
         box.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        new AlertDialog.Builder(this)
+        dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.comments_title)
                 .setView(box)
                 .setPositiveButton(R.string.use_these, (d, w) -> {
@@ -145,7 +158,16 @@ public final class MainActivity extends AppCompatActivity {
                     refresh();
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        dialog.setOnDismissListener(d -> {
+            if (!isChangingConfigurations()) {
+                Session.DIALOG_OPEN = false;
+                Session.DRAFT = null;
+            }
+            dialog = null;
+        });
+        Session.DIALOG_OPEN = true;
+        dialog.show();
     }
 
     private void refresh() {
