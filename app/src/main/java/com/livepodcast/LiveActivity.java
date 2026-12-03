@@ -8,11 +8,15 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.widget.VideoView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -30,9 +34,8 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Full screen FRONT camera preview only.
- * PREVIEW use case only: no photo capture, no video capture, no analysis, no files, no network.
- * Everything lives in RAM and is wiped on stop / destroy / manual destroy.
+ * Full screen live look: front camera preview OR a local video looping forever.
+ * Camera path is PREVIEW only: no photos, no video recording, no files, no network.
  */
 public final class LiveActivity extends AppCompatActivity {
 
@@ -59,15 +62,20 @@ public final class LiveActivity extends AppCompatActivity {
     private final Random rnd = new Random();
     private final ArrayList<Integer> deck = new ArrayList<>();
 
+    private View root;
     private PreviewView preview;
+    private VideoView video;
     private LifecycleCameraController camera;
     private LinearLayout comments;
     private TextView viewersText;
+    private TextView modeHint;
     private View dot;
     private View blackout;
 
+    private boolean videoMode;
     private int viewers = START_VIEWERS;
     private int deckPos = 0;
+    private int customPos = 0;
     private boolean dotOn = true;
     private boolean wiped = false;
 
@@ -110,14 +118,22 @@ public final class LiveActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_live);
 
+        root = findViewById(R.id.root);
         preview = findViewById(R.id.preview);
+        video = findViewById(R.id.video);
         comments = findViewById(R.id.commentBox);
         viewersText = findViewById(R.id.viewers);
+        modeHint = findViewById(R.id.modeHint);
         dot = findViewById(R.id.liveDot);
         blackout = findViewById(R.id.blackout);
         View top = findViewById(R.id.topBar);
         View bottom = findViewById(R.id.bottomBar);
         Button destroy = findViewById(R.id.btnDestroy);
+
+        videoMode = Session.VIDEO != null;
+        preview.setVisibility(videoMode ? View.GONE : View.VISIBLE);
+        video.setVisibility(videoMode ? View.VISIBLE : View.GONE);
+        modeHint.setText(videoMode ? R.string.hint_video : R.string.hint_camera);
 
         preview.setImplementationMode(PreviewView.ImplementationMode.PERFORMANCE);
         preview.setScaleType(PreviewView.ScaleType.FILL_CENTER);
@@ -149,7 +165,7 @@ public final class LiveActivity extends AppCompatActivity {
         super.onStart();
         if (wiped) return;
         hideSystemBars();
-        startCamera();
+        if (videoMode) startVideo(); else startCamera();
         ui.postDelayed(counter, 150L);
         ui.postDelayed(chatter, 1200L);
         ui.postDelayed(blink, 600L);
@@ -165,12 +181,14 @@ public final class LiveActivity extends AppCompatActivity {
     protected void onStop() {
         ui.removeCallbacksAndMessages(null);
         stopCamera();
+        stopVideo();
         super.onStop();
     }
 
     @Override
     protected void onDestroy() {
         wipe();
+        Session.wipe();
         super.onDestroy();
     }
 
@@ -193,16 +211,48 @@ public final class LiveActivity extends AppCompatActivity {
         preview.setController(null);
     }
 
+    private void startVideo() {
+        video.setOnPreparedListener(mp -> {
+            mp.setLooping(true);
+            fillScreen(mp.getVideoWidth(), mp.getVideoHeight());
+            mp.start();
+        });
+        video.setOnErrorListener((mp, what, extra) -> {
+            Toast.makeText(this, R.string.video_error, Toast.LENGTH_LONG).show();
+            destroyNow();
+            return true;
+        });
+        video.setVideoURI(Session.VIDEO);
+    }
+
+    private void stopVideo() {
+        video.stopPlayback();
+    }
+
+    private void fillScreen(int vw, int vh) {
+        if (vw <= 0 || vh <= 0) return;
+        int pw = root.getWidth();
+        int ph = root.getHeight();
+        if (pw <= 0 || ph <= 0) return;
+        float s = Math.max(pw / (float) vw, ph / (float) vh);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                Math.round(vw * s), Math.round(vh * s));
+        lp.gravity = Gravity.CENTER;
+        video.setLayoutParams(lp);
+    }
+
     private void wipe() {
         wiped = true;
         ui.removeCallbacksAndMessages(null);
         stopCamera();
+        stopVideo();
         for (int i = 0; i < comments.getChildCount(); i++) {
             comments.getChildAt(i).animate().cancel();
         }
         comments.removeAllViews();
         deck.clear();
         deckPos = 0;
+        customPos = 0;
         viewers = START_VIEWERS;
         viewersText.setText("0");
         blackout.setVisibility(View.VISIBLE);
@@ -210,19 +260,38 @@ public final class LiveActivity extends AppCompatActivity {
 
     private void destroyNow() {
         wipe();
+        Session.wipe();
         finishAffinity();
         finishAndRemoveTask();
     }
 
     private void pushComment() {
-        if (deckPos >= deck.size()) {
-            deck.clear();
-            for (int i = 0; i < LINES.length; i++) deck.add(i);
-            Collections.shuffle(deck, rnd);
-            deckPos = 0;
+        String name;
+        String line;
+
+        if (!Session.COMMENTS.isEmpty()) {
+            String raw = Session.COMMENTS.get(customPos % Session.COMMENTS.size());
+            customPos++;
+            int bar = raw.indexOf('|');
+            if (bar > 0 && bar < raw.length() - 1) {
+                name = raw.substring(0, bar).trim();
+                line = raw.substring(bar + 1).trim();
+            } else {
+                name = NAMES[rnd.nextInt(NAMES.length)];
+                line = raw;
+            }
+            if (name.isEmpty()) name = NAMES[rnd.nextInt(NAMES.length)];
+            if (line.isEmpty()) line = raw;
+        } else {
+            if (deckPos >= deck.size()) {
+                deck.clear();
+                for (int i = 0; i < LINES.length; i++) deck.add(i);
+                Collections.shuffle(deck, rnd);
+                deckPos = 0;
+            }
+            line = LINES[deck.get(deckPos++)];
+            name = NAMES[rnd.nextInt(NAMES.length)];
         }
-        String line = LINES[deck.get(deckPos++)];
-        String name = NAMES[rnd.nextInt(NAMES.length)];
 
         SpannableString s = new SpannableString(name + "  " + line);
         s.setSpan(new StyleSpan(Typeface.BOLD), 0, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

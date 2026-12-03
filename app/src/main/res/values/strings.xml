@@ -8,6 +8,22 @@
     <string name="watching">watching</string>
     <string name="destroy">DESTROY EVERYTHING</string>
     <string name="preview_only">Preview only · not recorded · fully offline</string>
+    <string name="hint_camera">Preview only · not recorded · fully offline</string>
+    <string name="hint_video">Local video · looping · fully offline</string>
     <string name="camera_needed">Camera permission is needed for the live preview.</string>
     <string name="no_front_camera">No front camera found on this device.</string>
+    <string name="comments">Comments</string>
+    <string name="add_video">Add Video</string>
+    <string name="comments_title">Custom comments (optional)</string>
+    <string name="comments_hint">One comment per line.\nOptional format: Name | message</string>
+    <string name="use_these">Use these</string>
+    <string name="use_default">Use default</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear_all">Clear video &amp; comments</string>
+    <string name="mode_camera">Front camera</string>
+    <string name="mode_video">Local video (loop)</string>
+    <string name="comments_default">default comments</string>
+    <string name="comments_custom">custom comments</string>
+    <string name="video_ready">Video selected — it will loop</string>
+    <string name="video_error">This video cannot be played</string>
 </resources>
