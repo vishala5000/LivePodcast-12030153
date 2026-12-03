@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -21,13 +21,38 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      # No third-party SDK action: runner already has the Android SDK.
+      - name: Android SDK (self-contained)
+        shell: bash
+        run: |
+          set -eo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK" ]; then SDK="$HOME/android-sdk"; mkdir -p "$SDK"; fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK" > local.properties
+          NEED=""
+          [ -d "$SDK/platforms/android-34" ] || NEED="$NEED platforms;android-34"
+          [ -x "$SDK/build-tools/34.0.0/apksigner" ] || NEED="$NEED build-tools;34.0.0"
+          [ -d "$SDK/platform-tools" ] || NEED="$NEED platform-tools"
+          if [ -n "$NEED" ]; then
+            SM="$(command -v sdkmanager || true)"
+            if [ -z "$SM" ]; then SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"; fi
+            if [ -z "$SM" ]; then
+              mkdir -p "$SDK/cmdline-tools"
+              curl -fsSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+              unzip -q /tmp/clt.zip -d /tmp/clt
+              mkdir -p "$SDK/cmdline-tools/latest"
+              cp -r /tmp/clt/cmdline-tools/. "$SDK/cmdline-tools/latest/"
+              SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+            fi
+            yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
+            "$SM" --sdk_root="$SDK" $NEED
+          fi
+          echo "Platforms:"; ls "$SDK/platforms"
+          echo "Build-tools:"; ls "$SDK/build-tools"
 
-      - name: SDK packages
-        run: sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Gradle
+      - name: Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -43,13 +68,14 @@ jobs:
             -dname "CN=Live Podcast, OU=Apps, O=Live Podcast, L=Offline, ST=Offline, C=IN"
 
       - name: zipalign + apksigner
+        shell: bash
         run: |
-          set -e
+          set -eo pipefail
           BT=""
-          for d in "$ANDROID_HOME" "$ANDROID_SDK_ROOT" "/usr/local/lib/android/sdk" "$HOME/.android-sdk"; do
+          for d in "$ANDROID_HOME" "$ANDROID_SDK_ROOT" "/usr/local/lib/android/sdk" "$HOME/android-sdk"; do
             if [ -x "$d/build-tools/34.0.0/apksigner" ]; then BT="$d/build-tools/34.0.0"; break; fi
           done
-          if [ -z "$BT" ]; then echo "build-tools not found"; exit 1; fi
+          if [ -z "$BT" ]; then echo "build-tools 34.0.0 not found"; exit 1; fi
           SRC=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           "$BT/zipalign" -f -p 4 "$SRC" aligned.apk
           "$BT/apksigner" sign \
