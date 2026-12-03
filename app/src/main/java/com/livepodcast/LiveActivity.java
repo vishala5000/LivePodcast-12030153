@@ -17,7 +17,6 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.CameraSelector;
-import androidx.camera.view.CameraController;
 import androidx.camera.view.LifecycleCameraController;
 import androidx.camera.view.PreviewView;
 import androidx.core.view.ViewCompat;
@@ -178,7 +177,9 @@ public final class LiveActivity extends AppCompatActivity {
     private void startCamera() {
         if (camera != null) return;
         camera = new LifecycleCameraController(this);
-        camera.setEnabledUseCases(CameraController.PREVIEW);
+        // Preview is always enabled by CameraController. 0 = no ImageCapture,
+        // no ImageAnalysis, no VideoCapture -> live preview only.
+        camera.setEnabledUseCases(0);
         camera.setCameraSelector(CameraSelector.DEFAULT_FRONT_CAMERA);
         preview.setController(camera);
         camera.bindToLifecycle(this);

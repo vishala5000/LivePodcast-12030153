@@ -85,6 +85,10 @@ jobs:
             --v3-signing-enabled true --v4-signing-enabled false \
             --out LivePodcast.apk aligned.apk
           "$BT/apksigner" verify --verbose --print-certs LivePodcast.apk
+          "$BT/aapt" dump permissions LivePodcast.apk | tee permissions.txt
+          if grep "uses-permission" permissions.txt | grep -v "android.permission.CAMERA" | grep -q .; then
+            echo "FAIL: unexpected permission inside the APK"; exit 1
+          fi
           ls -lh LivePodcast.apk
 
       - name: Upload artifact
