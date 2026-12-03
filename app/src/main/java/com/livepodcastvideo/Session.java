@@ -1,4 +1,4 @@
-package com.livepodcast;
+package com.livepodcastvideo;
 
 import android.net.Uri;
 

@@ -1,12 +1,14 @@
-# Live Podcast
+# Live Podcast Video
 
-100% offline front-camera "live" preview app.
+Package: `com.livepodcastvideo` · 100% offline "live" app.
 
-* One centered **Go Live** button
-* Full screen front camera + LIVE badge, viewer counter 100 → 1000, one comment every 5 seconds
-* One **DESTROY EVERYTHING** button (also triggered by Back)
-* Only permission: `CAMERA`. No INTERNET, no storage, no microphone.
-* Preview use case only — no photos, no video, no files, no cache, no analytics.
-* Camera and all overlay state are wiped on stop / close / destroy.
+* Centered **Go Live** button
+* Optional **Comments** button — type one comment per line (`Name | message` optional)
+* Optional **Add Video** button — pick a local video through the system picker; it loops forever
+* Full screen front camera preview *or* looping video, LIVE badge, viewers 100 → 1000,
+  one comment every 5 seconds
+* **DESTROY EVERYTHING** button (and Back) wipes camera/video, feed, comments and selection
+* Only permission: `CAMERA`. No internet, no storage, no microphone, no recording, no photos.
+* Comments and the picked video URI live in RAM only and are wiped when the app closes.
 
-APK: **Releases** tab → `LivePodcast.apk` (signed with apksigner, v1+v2+v3).
+APK: **Releases** → `LivePodcastVideo.apk` (zipaligned + apksigner v2/v3).

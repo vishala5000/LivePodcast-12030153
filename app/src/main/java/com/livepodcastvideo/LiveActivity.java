@@ -1,4 +1,4 @@
-package com.livepodcast;
+package com.livepodcastvideo;
 
 import android.graphics.Typeface;
 import android.os.Bundle;

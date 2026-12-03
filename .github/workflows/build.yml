@@ -95,7 +95,7 @@ jobs:
           keytool -genkeypair -v -keystore livepodcast.jks -alias livepodcast \
             -keyalg RSA -keysize 2048 -validity 10950 \
             -storepass livepodcast123 -keypass livepodcast123 \
-            -dname "CN=Live Podcast, OU=Apps, O=Live Podcast, L=Offline, ST=Offline, C=IN"
+            -dname "CN=Live Podcast Video, OU=Apps, O=Live Podcast Video, L=Offline, ST=Offline, C=IN"
 
       - name: zipalign + apksigner + permission gate
         shell: bash
@@ -113,32 +113,32 @@ jobs:
             --ks-pass pass:livepodcast123 --key-pass pass:livepodcast123 \
             --v1-signing-enabled true --v2-signing-enabled true \
             --v3-signing-enabled true --v4-signing-enabled false \
-            --out LivePodcast.apk aligned.apk
-          "$BT/apksigner" verify --verbose --print-certs LivePodcast.apk
-          "$BT/aapt" dump permissions LivePodcast.apk | tee permissions.txt
+            --out LivePodcastVideo.apk aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs LivePodcastVideo.apk
+          "$BT/aapt" dump permissions LivePodcastVideo.apk | tee permissions.txt
           grep "^uses-permission:" permissions.txt \
             | grep -v -e "name='android.permission.CAMERA'" \
-                      -e "name='com.livepodcast.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" \
+                      -e "name='com.livepodcastvideo.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" \
             > unexpected.txt || true
           if [ -s unexpected.txt ]; then
             echo "FAIL: unexpected permissions in APK:"; cat unexpected.txt; exit 1
           fi
           echo "Permission gate PASSED: CAMERA only."
-          ls -lh LivePodcast.apk
+          ls -lh LivePodcastVideo.apk
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LivePodcast-signed
-          path: LivePodcast.apk
+          name: LivePodcastVideo-signed
+          path: LivePodcastVideo.apk
           if-no-files-found: error
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Live Podcast 1.0 (build ${{ github.run_number }})
-          files: LivePodcast.apk
+          tag_name: v1.2.${{ github.run_number }}
+          name: Live Podcast Video 1.2 (build ${{ github.run_number }})
+          files: LivePodcastVideo.apk
           fail_on_unmatched_files: true
           body: |
             Signed release APK (v2+v3). Built with the official Gradle 8.9 wrapper.
