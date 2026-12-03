@@ -1,0 +1,2 @@
+-keep class com.livepodcast.** { *; }
+-dontwarn androidx.camera.**

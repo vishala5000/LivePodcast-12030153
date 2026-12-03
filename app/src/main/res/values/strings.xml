@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Live Podcast</string>
+    <string name="go_live">Go Live</string>
+    <string name="tagline">Front camera live preview</string>
+    <string name="privacy_line">100% offline · No internet · No storage · Nothing recorded</string>
+    <string name="live">LIVE</string>
+    <string name="watching">watching</string>
+    <string name="destroy">DESTROY EVERYTHING</string>
+    <string name="preview_only">Preview only · not recorded · fully offline</string>
+    <string name="camera_needed">Camera permission is needed for the live preview.</string>
+    <string name="no_front_camera">No front camera found on this device.</string>
+</resources>
