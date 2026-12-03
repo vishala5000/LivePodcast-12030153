@@ -86,9 +86,16 @@ jobs:
             --out LivePodcast.apk aligned.apk
           "$BT/apksigner" verify --verbose --print-certs LivePodcast.apk
           "$BT/aapt" dump permissions LivePodcast.apk | tee permissions.txt
-          if grep "uses-permission" permissions.txt | grep -v "android.permission.CAMERA" | grep -q .; then
-            echo "FAIL: unexpected permission inside the APK"; exit 1
+          grep "^uses-permission:" permissions.txt \
+            | grep -v -e "name='android.permission.CAMERA'" \
+                      -e "name='com.livepodcast.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" \
+            > unexpected.txt || true
+          if [ -s unexpected.txt ]; then
+            echo "FAIL: unexpected permissions in APK:"
+            cat unexpected.txt
+            exit 1
           fi
+          echo "Permission gate PASSED: CAMERA only (+ AndroidX signature-level self-permission)."
           ls -lh LivePodcast.apk
 
       - name: Upload artifact
